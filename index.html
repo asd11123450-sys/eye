@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>НЕ СМОТРИ НА НЕГО</title>
+<style>
+html,body{margin:0;height:100%;background:#020203;overflow:hidden;touch-action:none;display:grid;place-items:center;user-select:none}
+.wrap{position:relative;width:min(94vw,480px);aspect-ratio:1}
+svg{width:100%;height:100%;display:block;transition:transform .06s}
+.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 30%,rgba(0,0,0,.88) 76%,#000 100%);animation:vp 4.2s ease-in-out infinite}
+@keyframes vp{50%{background:radial-gradient(circle at 50% 50%,rgba(90,0,0,.12) 20%,rgba(0,0,0,.92) 72%,#000 100%)}}
+</style></head><body>
+<div class="vig"></div>
+<div class="wrap">
+<svg id="eyeSvg" viewBox="0 0 400 400">
+<defs>
+<radialGradient id="skin" cx="50%" cy="50%" r="55%">
+<stop offset="0%" stop-color="#1b1616"/><stop offset="65%" stop-color="#090708"/><stop offset="100%" stop-color="#000"/>
+</radialGradient>
+<radialGradient id="sclera" cx="48%" cy="45%" r="60%">
+<stop offset="0%" stop-color="#d8d1c4"/><stop offset="70%" stop-color="#9b8d80"/><stop offset="100%" stop-color="#3a1212"/>
+</radialGradient>
+<radialGradient id="iris" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#ff2a1a"/><stop offset="45%" stop-color="#8f0707"/><stop offset="85%" stop-color="#2a0101"/><stop offset="100%" stop-color="#000"/>
+</radialGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" result="n"/><feColorMatrix type="saturate" values="0"/><feBlend in="SourceGraphic" in2="n" mode="multiply"/></filter>
+<clipPath id="clip"><path d="M52 200 Q125 112 200 122 Q282 110 348 200 Q276 288 200 276 Q122 290 52 200 Z"/></clipPath>
+</defs>
+<rect width="400" height="400" fill="url(#skin)"/>
+<path d="M10 200 Q110 75 200 86 Q300 72 390 200 Q296 318 200 306 Q104 322 10 200 Z" fill="#0b0808" stroke="#1f1010" stroke-width="3"/>
+<g clip-path="url(#clip)">
+<rect x="40" y="100" width="320" height="210" fill="url(#sclera)"/>
+<g stroke="#6e0505" fill="none" stroke-linecap="round" opacity=".78">
+<path d="M58 200 Q110 170 148 188" stroke-width="2.2"/>
+<path d="M70 215 Q115 230 155 212" stroke-width="1.6"/>
+<path d="M342 196 Q290 166 252 186" stroke-width="2.4"/>
+<path d="M334 218 Q288 236 246 214" stroke-width="1.7"/>
+<path d="M200 126 Q185 155 194 178" stroke-width="1.3"/>
+<path d="M208 272 Q220 244 206 226" stroke-width="1.4"/>
+</g>
+<g id="ball">
+<circle cx="200" cy="200" r="66" fill="url(#iris)"/>
+<circle cx="200" cy="200" r="66" fill="none" stroke="#160000" stroke-width="5"/>
+<circle id="pupil" cx="200" cy="200" r="22" fill="#000"/>
+<circle cx="184" cy="180" r="7" fill="#fff" opacity=".75"/>
+<circle cx="214" cy="216" r="3" fill="#ff3b2f" opacity=".5"/>
+</g>
+</g>
+<path d="M52 200 Q125 112 200 122 Q282 110 348 200" fill="none" stroke="#000" stroke-width="10" opacity=".75"/>
+<path d="M52 200 Q122 290 200 276 Q276 288 348 200" fill="none" stroke="#000" stroke-width="8" opacity=".65"/>
+<path d="M148 282 Q165 330 158 368" stroke="#4d0303" stroke-width="4" fill="none" opacity=".75"/>
+<path d="M230 280 Q238 318 231 350" stroke="#3a0202" stroke-width="3" fill="none" opacity=".6"/>
+<g id="lidTop"><path d="M40 200 Q115 70 200 82 Q288 70 360 200 Q280 128 200 132 Q118 128 40 200 Z" fill="#070505"/></g>
+</svg></div>
+<style>#lidTop{transform-origin:200px 82px;animation:blink 5.5s infinite}
+@keyframes blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(2.35)}}</style>
+<script>
+const ball=document.getElementById('ball'),pupil=document.getElementById('pupil'),svg=document.getElementById('eyeSvg');
+let tx=0,ty=0,cx=0,cy=0,hold=false;
+function aim(e){const t=e.touches?e.touches[0]:e,r=svg.getBoundingClientRect();
+const px=(t.clientX-r.left)/r.width*400,py=(t.clientY-r.top)/r.height*400;
+const dx=px-200,dy=py-200,d=Math.hypot(dx,dy)||1,k=Math.min(1,d/120);
+tx=dx/d*k*52;ty=dy/d*k*34;}
+addEventListener('pointermove',aim);
+addEventListener('touchmove',e=>{e.preventDefault();aim(e)},{passive:false});
+addEventListener('pointerdown',()=>hold=true);addEventListener('pointerup',()=>hold=false);addEventListener('touchend',()=>hold=false);
+(function loop(){cx+=(tx-cx)*.15;cy+=(ty-cy)*.15;ball.setAttribute('transform',`translate(${cx.toFixed(1)},${cy.toFixed(1)})`);
+const base=hold?8:22,cur=+pupil.getAttribute('r')||22;pupil.setAttribute('r',(cur+(base-cur)*.18).toFixed(1));requestAnimationFrame(loop)})();
+function tw(){svg.style.transform=`translate(${(Math.random()*6-3).toFixed(1)}px,${(Math.random()*4-2).toFixed(1)}px) rotate(${(Math.random()*2-1).toFixed(2)}deg)`;
+setTimeout(()=>svg.style.transform='',90);setTimeout(tw,1700+Math.random()*3200)}setTimeout(tw,1200);
+</script></body></html>
