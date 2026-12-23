@@ -1,127 +1,152 @@
 <!DOCTYPE html><html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>ОДЕРЖИМОСТЬ</title>
+<title>ОКО</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;background:#020102;overflow:hidden;touch-action:none;user-select:none}
+html,body{width:100%;height:100%;background:#010101;overflow:hidden;touch-action:none;user-select:none}
 canvas{display:block;width:100%;height:100%}
 </style></head><body><canvas id="c"></canvas><script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H,DPR;
 function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
 addEventListener('resize',rs);rs();
-let tx=0,ty=0,gx=0,gy=0,hold=false,blink=0,bSt=0,bT=0,nBl=1500,twitch=0,nTw=2000,pR=1,tear=0;
+let tx=0,ty=0,gx=0,gy=0,hold=false,blink=0,bSt=0,bT=0,nBl=1600,glow=.15,pR=.7,twitch=0,nTw=2200,last=performance.now();
 function aim(e){const t=e.touches?e.touches[0]:e;tx=(t.clientX/W)*2-1;ty=(t.clientY/H)*2-1}
 addEventListener('pointermove',aim);
 addEventListener('touchmove',e=>{e.preventDefault();aim(e)},{passive:false});
 addEventListener('pointerdown',()=>hold=true);
 addEventListener('pointerup',()=>hold=false);
+addEventListener('pointercancel',()=>hold=false);
 addEventListener('touchend',()=>hold=false);
-const L=(a,b,t)=>a+(b-a)*t, C=(v,a,b)=>Math.max(a,Math.min(b,v));
-let last=performance.now();
+const L=(a,b,t)=>a+(b-a)*t,C=(v,a,b)=>Math.max(a,Math.min(b,v));
+
 function loop(now){
-  const dt=Math.min(50,now-last);last=now;
-  const cx=W*.5,cy=H*.5,ew=Math.min(W,H)*.72,eh=ew*.42,rI=eh*.62,t=now;
-  // Фон с багровой глазницей
-  ctx.fillStyle='#030103';ctx.fillRect(0,0,W,H);
-  let bg=ctx.createRadialGradient(cx,cy,eh*.2,cx,cy,Math.max(W,H)*.75);
-  bg.addColorStop(0,'rgba(75,10,18,.55)');bg.addColorStop(.45,'rgba(18,3,7,.9)');bg.addColorStop(1,'#000');
-  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  // Пульс и судороги
-  const pulse=.5+.5*Math.sin(t*.0032);
+  const dt=Math.min(40,now-last);last=now;
+  const cx=W*.5,cy=H*.5,ew=Math.min(W,H)*.76,eh=ew*.43,rI=eh*.64;
+  // Пульсация и свечение при касании
+  glow=L(glow,hold?1:(.12+.08*Math.sin(now*.0025)),.12);
+  pR=L(pR,hold?.24:(.68+.07*Math.sin(now*.0022)),.18);
+  // Моргание
   nBl-=dt;
   if(bSt===0&&nBl<=0){bSt=1;bT=0}
-  if(bSt===1){bT+=dt/75;blink=Math.min(1,bT);if(blink>=1){bSt=2;bT=0}}
-  else if(bSt===2){bT+=dt/150;blink=1-Math.min(1,bT);if(blink<=0){blink=0;bSt=0;nBl=1200+Math.random()*2600}}
-  nTw-=dt;if(nTw<=0){twitch=1;nTw=1400+Math.random()*2800}
-  twitch*=Math.pow(.02,dt/1000);
-  const jit=Math.sin(t*.09)*twitch*4;
-  // Слежение и сужение зрачка при касании
-  gx=L(gx,C(tx,-1,1),.14);gy=L(gy,C(ty,-1,1),.14);
-  const tP=hold?.28:(.58+.08*pulse+Math.sin(t*.01)*twitch*.25);
-  pR=L(pR,C(tP,.18,.78),.16);
-  const open=C(1-blink+twitch*.08,0,1);
-  const topA=eh*.52*open,botA=eh*.42*(.22+.78*open),cur=topA+botA;
-  const topY=x=>{const u=(x-cx)/(ew*.5),a=Math.pow(Math.max(0,1-u*u),.66);return cy-cur*.48*a+Math.abs(u)*eh*.06};
-  const botY=x=>{const u=(x-cx)/(ew*.5),a=Math.pow(Math.max(0,1-u*u),.72);return cy+botA*a-Math.abs(u)*eh*.04};
-  const path=()=>{ctx.beginPath();for(let i=0;i<=44;i++){const x=cx-ew/2+ew*i/44,y=topY(x);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}for(let i=44;i>=0;i--){const x=cx-ew/2+ew*i/44,y=botY(x);ctx.lineTo(x,y)}ctx.closePath()};
-  // Вены вокруг глазницы
-  ctx.strokeStyle=`rgba(110,8,16,${.35+.25*pulse})`;ctx.lineWidth=1.2;
-  for(let k=0;k<10;k++){let a=k/10*Math.PI*2,x=cx+Math.cos(a)*ew*.48,y=cy+Math.sin(a)*eh*.62;ctx.beginPath();ctx.moveTo(x,y);for(let s=1;s<=4;s++){x+=Math.cos(a+Math.sin(k+s)*.5)*(ew*.045);y+=Math.sin(a+Math.sin(k-s)*.5)*(eh*.06);ctx.lineTo(x,y)}ctx.stroke()}
-  // Тень глазницы
-  ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=45;ctx.fillStyle='#020102';path();ctx.fill();ctx.restore();
-  ctx.save();path();ctx.clip();
-  // Белок (желтовато-серый, налитой кровью)
-  let sc=ctx.createRadialGradient(cx+gx*ew*.08,cy+gy*eh*.1,eh*.05,cx,cy,ew*.52);
-  sc.addColorStop(0,'#d4cbc0');sc.addColorStop(.55,'#93877b');sc.addColorStop(.82,'#552d28');sc.addColorStop(1,'#1c0607');
+  if(bSt===1){bT+=dt/70;blink=Math.min(1,bT);if(blink>=1){bSt=2;bT=0}}
+  else if(bSt===2){bT+=dt/145;blink=1-Math.min(1,bT);if(blink<=0){blink=0;bSt=0;nBl=1400+Math.random()*2800}}
+  // Микро-тик
+  nTw-=dt;if(nTw<=0){twitch=1;nTw=1500+Math.random()*3000}
+  twitch*=Math.pow(.03,dt/1000);
+  const jit=Math.sin(now*.08)*twitch*3.5;
+  gx=L(gx,C(tx,-1,1),.13);gy=L(gy,C(ty,-1,1),.13);
+  const open=C(1-blink+twitch*.06,0,1);
+  const topA=eh*.52*open,botA=eh*.41*(.2+.8*open),cur=topA+botA;
+  const topY=x=>{const u=(x-cx)/(ew*.5),a=Math.pow(Math.max(0,1-u*u),.68);return cy-cur*.48*a+Math.pow(Math.abs(u),1.6)*eh*.12};
+  const botY=x=>{const u=(x-cx)/(ew*.5),a=Math.pow(Math.max(0,1-u*u),.74);return cy+botA*a-Math.pow(Math.abs(u),1.6)*eh*.08};
+  const eyePath=()=>{ctx.beginPath();for(let i=0;i<=46;i++){const x=cx-ew/2+ew*i/46,y=topY(x);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}for(let i=46;i>=0;i--){const x=cx-ew/2+ew*i/46,y=botY(x);ctx.lineTo(x,y)}ctx.closePath()};
+  // Фон без трапеций: глубокий чёрный + мягкое багровое свечение вокруг глаза
+  ctx.fillStyle='#010101';ctx.fillRect(0,0,W,H);
+  let bg=ctx.createRadialGradient(cx,cy,eh*.15,cx,cy,ew*.85);
+  bg.addColorStop(0,`rgba(${70+90*glow},${8+18*glow},${12+18*glow},${.45+.3*glow})`);
+  bg.addColorStop(.55,'rgba(22,3,6,.55)');bg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  // Мягкая тень глазницы
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=38;ctx.fillStyle='#050203';eyePath();ctx.fill();ctx.restore();
+  ctx.save();eyePath();ctx.clip();
+  // Влажный белок
+  let sc=ctx.createRadialGradient(cx+gx*ew*.07,cy+gy*eh*.09,eh*.04,cx,cy,ew*.52);
+  sc.addColorStop(0,'#ded5ca');sc.addColorStop(.55,'#a39589');sc.addColorStop(.84,'#5c2824');sc.addColorStop(1,'#1a0405');
   ctx.fillStyle=sc;ctx.fillRect(cx-ew,cy-eh,ew*2,eh*4);
-  // Лопнувшие сосуды
-  ctx.strokeStyle=`rgba(140,8,8,${.45+.25*pulse})`;
-  for(let k=0;k<14;k++){
-    const side=k%2?1:-1, oy=(k/14-.5)*eh*1.6;
-    let x=cx+side*ew*.48,y=cy+oy;ctx.lineWidth=1.1+(k%3)*.4;ctx.beginPath();ctx.moveTo(x,y);
-    for(let s=1;s<=4;s++){x-=side*ew*.055;y+=Math.sin(k*3+s*2)*eh*.08;ctx.lineTo(x,y)}ctx.stroke();
+  // Ветвящиеся сосуды на белке
+  ctx.lineCap='round';
+  for(let k=0;k<16;k++){
+    const side=k%2?1:-1, oy=(k/16-.5)*eh*1.5;
+    let x=cx+side*ew*.49,y=cy+oy;
+    ctx.strokeStyle=`rgba(${130+80*glow},${6+10*glow},${8+10*glow},${.35+.35*glow})`;
+    ctx.lineWidth=.9+(k%3)*.35;ctx.beginPath();ctx.moveTo(x,y);
+    for(let s=1;s<=5;s++){
+      x-=side*ew*.042;y+=Math.sin(k*2.7+s*1.9)*eh*.06+(Math.random()-.5)*2;
+      ctx.lineTo(x,y);
+      if(s===3){ctx.moveTo(x,y);ctx.lineTo(x-side*ew*.03,y+eh*.07);ctx.moveTo(x,y)}
+    }
+    ctx.stroke();
   }
-  // Радужка (раскалённый уголь / кровь)
-  const ix=cx+gx*ew*.16+jit, iy=cy+gy*eh*.18+jit*.5;
-  let ir=ctx.createRadialGradient(ix-rI*.15,iy-rI*.15,rI*.06,ix,iy,rI);
-  ir.addColorStop(0,'#fff0b8');ir.addColorStop(.22,'#ff7a18');ir.addColorStop(.55,'#9c1108');ir.addColorStop(.85,'#2a0202');ir.addColorStop(1,'#040000');
+  // Радужка (огненный багрово-золотой)
+  const ix=cx+gx*ew*.155+jit,iy=cy+gy*eh*.17+jit*.5;
+  let ir=ctx.createRadialGradient(ix,iy,rI*.1,ix,iy,rI);
+  ir.addColorStop(0,`rgba(255,${210+30*glow},${120+60*glow},1)`);
+  ir.addColorStop(.25,`rgb(${235+20*glow},${95+50*glow},20)`);
+  ir.addColorStop(.58,`rgb(${135+40*glow},18,10)`);
+  ir.addColorStop(.86,'#2c0203');ir.addColorStop(1,'#050000');
   ctx.fillStyle=ir;ctx.beginPath();ctx.arc(ix,iy,rI,0,7);ctx.fill();
   // Волокна радужки
-  ctx.save();ctx.beginPath();ctx.arc(ix,iy,rI*.95,0,7);ctx.clip();
-  for(let i=0;i<160;i++){
-    const a=i/160*Math.PI*2+Math.sin(i*7)*.04, r0=rI*(.26+(i%9)*.015), r1=rI*(.85+(i%5)*.025);
-    ctx.strokeStyle=i%3===0?'rgba(255,225,150,.35)':(i%2?'rgba(190,40,10,.4)':'rgba(10,0,0,.55)');
-    ctx.lineWidth=i%4===0?1.4:.7;ctx.beginPath();ctx.moveTo(ix+Math.cos(a)*r0,iy+Math.sin(a)*r0);
-    ctx.quadraticCurveTo(ix+Math.cos(a+.1)*rI*.55,iy+Math.sin(a+.1)*rI*.55,ix+Math.cos(a)*r1,iy+Math.sin(a)*r1);ctx.stroke();
+  ctx.save();ctx.beginPath();ctx.arc(ix,iy,rI*.96,0,7);ctx.clip();
+  for(let i=0;i<140;i++){
+    const a=i/140*Math.PI*2+Math.sin(i*5.3)*.035;
+    const r0=rI*(.28+(i%8)*.013),r1=rI*(.82+(i%6)*.028);
+    ctx.strokeStyle=i%3===0?`rgba(255,220,140,${.25+.25*glow})`:i%2?`rgba(200,55,15,${.32+.2*glow})`:'rgba(12,1,1,.55)';
+    ctx.lineWidth=i%4===0?1.3:.75;
+    ctx.beginPath();ctx.moveTo(ix+Math.cos(a)*r0,iy+Math.sin(a)*r0);
+    ctx.quadraticCurveTo(ix+Math.cos(a+.09)*rI*.58,iy+Math.sin(a+.09)*rI*.58,ix+Math.cos(a+.02)*r1,iy+Math.sin(a+.02)*r1);
+    ctx.stroke();
   }
   ctx.restore();
-  // Кольцо лимба и зрачок
-  ctx.strokeStyle='rgba(3,0,0,.9)';ctx.lineWidth=rI*.09;ctx.beginPath();ctx.arc(ix,iy,rI*.95,0,7);ctx.stroke();
-  const pr=rI*.52*pR;
-  let pg=ctx.createRadialGradient(ix,iy,pr*.2,ix,iy,pr);
-  pg.addColorStop(0,'#000');pg.addColorStop(.82,'#000');pg.addColorStop(1,'rgba(0,0,0,.4)');
+  // Тёмный лимб и зрачок
+  ctx.strokeStyle='rgba(4,0,0,.88)';ctx.lineWidth=rI*.085;ctx.beginPath();ctx.arc(ix,iy,rI*.96,0,7);ctx.stroke();
+  const pr=rI*.5*pR;
+  let pg=ctx.createRadialGradient(ix,iy,pr*.15,ix,iy,pr);
+  pg.addColorStop(0,'#000');pg.addColorStop(.82,'#000');pg.addColorStop(1,'rgba(0,0,0,.35)');
   ctx.fillStyle=pg;ctx.beginPath();ctx.arc(ix,iy,pr,0,7);ctx.fill();
-  // Зловещий блик и внутреннее свечение
-  ctx.fillStyle='rgba(255,220,160,.28)';ctx.beginPath();ctx.arc(ix,iy,pr*1.15,0,7);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.ellipse(ix-rI*.28,iy-rI*.26,rI*.17,rI*.08,-.5,0,7);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.95)';ctx.beginPath();ctx.arc(ix+rI*.18,iy+rI*.2,rI*.04,0,7);ctx.fill();
-  // Тяжёлая тень от верхнего века
-  let sh=ctx.createLinearGradient(cx,cy-topA*.9,cx,cy+eh*.12);
-  sh.addColorStop(0,'rgba(0,0,0,.92)');sh.addColorStop(.6,'rgba(0,0,0,.32)');sh.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=sh;ctx.fillRect(cx-ew,cy-eh,ew*2,eh*2);
-  // Багровая слеза в уголке
-  tear=L(tear,hold?.85:.35,.04);
-  let tg=ctx.createLinearGradient(cx-ew*.34,cy+eh*.1,cx-ew*.42,cy+eh*.5+tear*eh*.35);
-  tg.addColorStop(0,'rgba(120,0,0,.75)');tg.addColorStop(1,'rgba(25,0,0,0)');
-  ctx.fillStyle=tg;ctx.beginPath();ctx.ellipse(cx-ew*.37,cy+eh*.18+tear*eh*.22,eh*.06,eh*.24+tear*eh*.2,.2,0,7);ctx.fill();
+  // Свечение вокруг радужки (ярче при касании)
+  ctx.save();ctx.globalCompositeOperation='screen';
+  let gl=ctx.createRadialGradient(ix,iy,pr*.8,ix,iy,rI*(1.45+.65*glow));
+  gl.addColorStop(0,`rgba(255,215,120,${.28+.55*glow})`);
+  gl.addColorStop(.42,`rgba(255,70,15,${.22+.42*glow})`);
+  gl.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=gl;ctx.beginPath();ctx.arc(ix,iy,rI*2.2,0,7);ctx.fill();
+  // Внутреннее кольцо свечения у зрачка
+  ctx.strokeStyle=`rgba(255,225,160,${.18+.55*glow})`;ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.arc(ix,iy,pr*1.28,0,7);ctx.stroke();
   ctx.restore();
-  // Края век
-  ctx.beginPath();for(let i=0;i<=44;i++){const x=cx-ew/2+ew*i/44,y=botY(x);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
-  ctx.strokeStyle='rgba(10,2,3,.95)';ctx.lineWidth=2.6;ctx.stroke();
-  ctx.beginPath();for(let i=10;i<=34;i++){const x=cx-ew/2+ew*i/44,y=botY(x)+1;i===10?ctx.moveTo(x,y):ctx.lineTo(x,y)}
-  ctx.strokeStyle='rgba(220,190,180,.25)';ctx.lineWidth=1.1;ctx.stroke();
-  // Верхнее веко (кожаная складка)
-  ctx.beginPath();for(let i=0;i<=44;i++){const x=cx-ew/2+ew*i/44,y=topY(x);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
-  ctx.lineTo(cx+ew*.65,cy-eh*1.1);ctx.lineTo(cx-ew*.65,cy-eh*1.1);ctx.closePath();
-  let sk=ctx.createLinearGradient(cx,cy-eh, cx,cy+eh*.1);
-  sk.addColorStop(0,'#030102');sk.addColorStop(.55,'#12080a');sk.addColorStop(1,'#050203');
+  // Влажные блики
+  ctx.fillStyle='rgba(255,255,255,.82)';ctx.beginPath();ctx.ellipse(ix-rI*.27,iy-rI*.25,rI*.16,rI*.075,-.45,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.95)';ctx.beginPath();ctx.arc(ix+rI*.17,iy+rI*.19,rI*.038,0,7);ctx.fill();
+  // Тень от верхнего века внутри глаза
+  let sh=ctx.createLinearGradient(cx,cy-topA*.95,cx,cy+eh*.08);
+  sh.addColorStop(0,'rgba(0,0,0,.94)');sh.addColorStop(.58,'rgba(0,0,0,.28)');sh.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sh;ctx.fillRect(cx-ew,cy-eh,ew*2,eh*2);
+  ctx.restore();
+  // Влажная кромка нижнего века
+  ctx.beginPath();for(let i=0;i<=46;i++){const x=cx-ew/2+ew*i/46,y=botY(x);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+  ctx.strokeStyle='rgba(8,1,2,.95)';ctx.lineWidth=2.4;ctx.stroke();
+  ctx.beginPath();for(let i=9;i<=37;i++){const x=cx-ew/2+ew*i/46,y=botY(x)+1;i===9?ctx.moveTo(x,y):ctx.lineTo(x,y)}
+  ctx.strokeStyle='rgba(230,205,195,.22)';ctx.lineWidth=1;ctx.stroke();
+  // Верхнее веко: мягко растворяется в темноте вверх (без трапеции!)
+  ctx.beginPath();for(let i=0;i<=46;i++){const x=cx-ew/2+ew*i/46,y=topY(x);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+  ctx.lineTo(cx+ew*.55,cy-eh*1.35);ctx.lineTo(cx-ew*.55,cy-eh*1.35);ctx.closePath();
+  let sk=ctx.createLinearGradient(cx,cy-eh*1.35,cx,cy+eh*.08);
+  sk.addColorStop(0,'rgba(1,1,1,0)');sk.addColorStop(.32,'rgba(7,3,4,.85)');sk.addColorStop(.68,'#150709');sk.addColorStop(1,'#060203');
   ctx.fillStyle=sk;ctx.fill();
   // Складка века
-  ctx.beginPath();for(let i=0;i<=44;i++){const x=cx-ew/2+ew*i/44,y=topY(x)-eh*.13*(.3+.7*open);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
-  ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3.6;ctx.stroke();
-  // Ресницы
-  ctx.strokeStyle='rgba(4,2,2,.95)';ctx.lineCap='round';
-  for(let i=4;i<=38;i++){
-    const u=i/44,x=cx-ew/2+ew*u,y=topY(x),dir=(u-.5)*.9;
-    const len=eh*(.11+.09*Math.sin(u*Math.PI))*(.45+.55*open);
-    ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(x,y+1);
-    ctx.quadraticCurveTo(x+dir*len*.4,y-len*.4,x+dir*len*1.15,y-len*(.3+.7*open));ctx.stroke();
+  ctx.beginPath();for(let i=0;i<=46;i++){const x=cx-ew/2+ew*i/46,y=topY(x)-eh*.14*(.3+.7*open);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+  ctx.strokeStyle='rgba(0,0,0,.85)';ctx.lineWidth=3.2;ctx.stroke();
+  ctx.strokeStyle='rgba(180,150,140,.1)';ctx.lineWidth=1;ctx.stroke();
+  // Изогнутые ресницы разной длины (не расчёска)
+  ctx.lineCap='round';
+  for(let i=3;i<=39;i++){
+    const u=i/46,x=cx-ew/2+ew*u,y=topY(x),dir=(u-.5)*.95;
+    const len=eh*(.08+.11*Math.sin(u*Math.PI)+.03*Math.sin(i*2.3))*(.4+.6*open);
+    ctx.strokeStyle='rgba(4,2,2,.9)';ctx.lineWidth=1.3+(i%2)*.5;
+    ctx.beginPath();ctx.moveTo(x,y+1);
+    ctx.quadraticCurveTo(x+dir*len*.3,y-len*.35,x+dir*len*1.1,y-len*(.25+.75*open));
+    ctx.stroke();
   }
-  // Виньетка
-  let vg=ctx.createRadialGradient(cx,cy,Math.min(W,H)*.22,cx,cy,Math.max(W,H)*.7);
-  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.88)');
+  // Виньетка и вспышка по краям при касании
+  let vg=ctx.createRadialGradient(cx,cy,Math.min(W,H)*.26,cx,cy,Math.max(W,H)*.72);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.9)');
   ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  if(glow>.2){
+    let eg=ctx.createRadialGradient(cx,cy,Math.min(W,H)*.3,cx,cy,Math.max(W,H)*.75);
+    eg.addColorStop(0,'rgba(0,0,0,0)');eg.addColorStop(1,`rgba(${120*glow},${15*glow},${5*glow},${.38*glow})`);
+    ctx.fillStyle=eg;ctx.fillRect(0,0,W,H);
+  }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
